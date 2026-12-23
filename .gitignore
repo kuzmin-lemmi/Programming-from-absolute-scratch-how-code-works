@@ -1,0 +1,13 @@
+.env
+.env.*
+*.key
+*.pem
+.stepik/
+private/
+solutions/
+hidden-tests/
+target/
+*.exe
+*.pdb
+.DS_Store
+Thumbs.db
