@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Две команды · Как работает код</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #f3f5f2; color: #172f32; font: 17px/1.5 system-ui,sans-serif }
+  main { width: min(1050px, 94%); margin: 4vh auto }
+  header, .bar, .actions, .status { display: flex; align-items: center; gap: 12px; flex-wrap: wrap }
+  header, .bar { justify-content: space-between }
+  header { border-bottom: 1px solid #ccd7d3; padding-bottom: 16px; font-weight: 700 }
+  header span { font-size: 14px; letter-spacing: .06em; color: #13675b }
+  h1 { font-size: clamp(29px, 4vw, 46px); line-height: 1.15; letter-spacing: -.04em; margin: 32px 0 10px }
+  p { margin: 0 0 24px }
+  .panes { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px }
+  section, details { background: white; border-radius: 18px; border: 1px solid #d6dfdb; padding: 20px; min-width: 0 }
+  .bar, h2 { font-size: 18px; font-weight: 700; margin: 0 0 16px }
+  button { font: inherit; font-weight: 650; color: #15574e; background: #e2f2eb; border: 0; border-radius: 10px; padding: 10px 16px; cursor: pointer; min-height: 44px }
+  button:hover { filter: brightness(.94) }
+  button:disabled { opacity: .52; cursor: default }
+  :focus-visible { outline: 3px solid #db7826; outline-offset: 3px }
+  #swap, #reset { background: transparent; padding: 0 4px; font-size: 15px; text-decoration: underline; text-underline-offset: 4px }
+  #run { background: #116657; color: white }
+  .editor, #screen { position: relative; border-radius: 12px; height: 166px; margin: 0 0 16px }
+  .editor { background: #f3f6f5; border: 1px solid #c8d6d3; overflow: hidden }
+  textarea, #numbers, #screen { font: 16px/32px Consolas, monospace; padding: 14px 12px }
+  textarea { width: calc(100% - 44px); height: 100%; margin-left: 44px; resize: none; border: 0; background: transparent; color: inherit; display: block }
+  textarea:focus-visible { outline-offset: -3px }
+  #numbers { position: absolute; top: 0; left: 0; width: 44px; padding-inline: 0; color: #526762; text-align: center; border-right: 1px solid #d4dfdc; pointer-events: none }
+  #numbers div { height: 32px }
+  #numbers .current { background: #ffdf97; color: #3e3008; font-weight: bold; border-left: 4px solid #b46700 }
+  #screen { background: #172f32; color: #bcffdb; white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto; padding-inline: 20px }
+  #screen:empty::before { content: "Здесь появится текст"; color: #b7cbc9 }
+  .status { font-size: 16px; min-height: 44px; font-weight: 600 }
+  .error { color: #a0311c }
+  details { margin-top: 16px; padding-block: 14px }
+  summary { cursor: pointer; font-weight: 650 }
+  ol { padding-left: 26px; margin: 12px 0 0; overflow-wrap: anywhere }
+  li { padding-block: 3px; white-space: pre-wrap }
+  footer { margin: 20px 4px; font-size: 15px; color: #405958 }
+  @media(max-width: 800px) {
+    main { margin: 14px auto }
+    .panes { grid-template-columns: 1fr; gap: 10px }
+    section, details { padding: 12px }
+    .editor, #screen { height: 110px; margin-bottom: 8px }
+    .bar, h2 { margin-bottom: 6px }
+    .actions { gap: 6px }
+    button { padding: 8px 10px; font-size: 16px }
+    h1 { margin-top: 18px }
+    p { margin-bottom: 14px }
+    header { padding-bottom: 10px }
+    textarea, #numbers { padding-inline: 0 }
+    textarea { padding-left: 6px; margin-left: 29px; width: calc(100% - 29px) }
+    #numbers { width: 29px }
+  }
+  @media(max-width: 355px) {
+    main { width: calc(100% - 12px) }
+    section { padding: 8px }
+    textarea { letter-spacing: -.5px }
+    .bar { gap: 4px }
+  }
+</style>
+<main>
+  <header>Как работает код <span>УРОК 1.1</span></header>
+  <h1>Что появится первым?</h1>
+  <p>Прочитай две команды и нажми «Шаг». Затем выполни вторую и поменяй строки местами.</p>
+  <div class="panes">
+    <section>
+      <div class="bar">
+        <label for="source">Программа</label>
+        <button id="swap">Поменять строки</button>
+      </div>
+      <div class="editor">
+        <div id="numbers" aria-hidden="true"></div>
+        <textarea id="source" wrap="off" spellcheck="false" autocapitalize="off" autocorrect="off" aria-describedby="hint">вывести "Двери открываются"
+вывести "Проходи"</textarea>
+      </div>
+      <div class="actions">
+        <button id="step">Шаг</button>
+        <button id="run">▶ Запустить</button>
+        <button id="reset">Сначала</button>
+      </div>
+    </section>
+    <section>
+      <h2>Экран</h2>
+      <pre id="screen" aria-live="polite" tabindex="0"></pre>
+      <div id="status" class="status" role="status"></div>
+    </section>
+  </div>
+  <details open>
+    <summary>История шагов <span id="count"></span></summary>
+    <ol id="history"></ol>
+  </details>
+  <footer id="hint">Попробуй изменить текст в двойных кавычках. Каждую команду <code>вывести</code> пиши с новой строки. Кнопка «Сначала» очищает экран и сохраняет твои команды в редакторе.</footer>
+</main>
+<script src="program.js"></script>
+<script src="app.js"></script>
+</html>
